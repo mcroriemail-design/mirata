@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marketing Audit — Mirata Software</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3354;
+      --accent: #6c63ff;
+      --accent2: #00d4aa;
+      --warn: #f5a623;
+      --danger: #ff5c5c;
+      --text: #e8eaf6;
+      --muted: #8b90b8;
+      --grade-a: #00d4aa;
+      --grade-b: #4fc3f7;
+      --grade-c: #f5a623;
+      --grade-d: #ff8a65;
+      --grade-f: #ff5c5c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── TOP HEADER ── */
+    .header {
+      background: linear-gradient(135deg, #1a1d27 0%, #0f1117 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 40px 24px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .header-logo {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .header-meta h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+    .header-meta p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .header-badge {
+      margin-left: auto;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 16px;
+      text-align: center;
+    }
+    .header-badge .grade { font-size: 32px; font-weight: 800; color: var(--grade-c); line-height: 1; }
+    .header-badge .grade-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ── NAV TABS ── */
+    .nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 40px;
+      display: flex;
+      gap: 0;
+      overflow-x: auto;
+    }
+    .nav-tab {
+      padding: 14px 20px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 32px 40px; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── GRID ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+    .col-span-2 { grid-column: span 2; }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 16px;
+    }
+
+    /* ── SCORE RING ── */
+    .score-ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+    .score-ring-chart { position: relative; width: 160px; height: 160px; flex-shrink: 0; }
+    .score-ring-chart canvas { width: 160px !important; height: 160px !important; }
+    .score-ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .score-ring-number { font-size: 36px; font-weight: 800; color: var(--grade-c); line-height: 1; }
+    .score-ring-denom { font-size: 14px; color: var(--muted); }
+
+    /* ── CATEGORY BARS ── */
+    .cat-row { margin-bottom: 14px; }
+    .cat-row:last-child { margin-bottom: 0; }
+    .cat-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+    .cat-name { font-size: 13px; font-weight: 500; }
+    .cat-score { font-size: 13px; font-weight: 700; }
+    .cat-bar { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+    .cat-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 1s ease;
+    }
+    .cat-weight { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    /* ── SCORE COLORS ── */
+    .score-a { color: var(--grade-a); }
+    .score-b { color: var(--grade-b); }
+    .score-c { color: var(--grade-c); }
+    .score-d { color: var(--grade-d); }
+    .score-f { color: var(--grade-f); }
+    .fill-a { background: var(--grade-a); }
+    .fill-b { background: var(--grade-b); }
+    .fill-c { background: var(--grade-c); }
+    .fill-d { background: var(--grade-d); }
+    .fill-f { background: var(--grade-f); }
+
+    /* ── STAT BOXES ── */
+    .stat-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+    }
+    .stat-box .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .stat-box .value { font-size: 24px; font-weight: 800; margin-top: 4px; }
+    .stat-box .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* ── QUICK WIN LIST ── */
+    .win-list { list-style: none; }
+    .win-item {
+      display: flex;
+      gap: 14px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .win-item:last-child { border-bottom: none; }
+    .win-num {
+      width: 24px; height: 24px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .win-content h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .win-content p { font-size: 13px; color: var(--muted); }
+    .win-content .copy-eg {
+      margin-top: 8px;
+      background: var(--surface2);
+      border-left: 3px solid var(--accent);
+      padding: 8px 12px;
+      border-radius: 0 6px 6px 0;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .copy-eg .before { color: var(--danger); text-decoration: line-through; }
+    .copy-eg .arrow { color: var(--muted); margin: 0 4px; }
+    .copy-eg .after { color: var(--grade-a); }
+
+    /* ── PRIORITY BADGE ── */
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+    .badge-high { background: rgba(0,212,170,0.15); color: var(--grade-a); }
+    .badge-med  { background: rgba(245,166,35,0.15); color: var(--warn); }
+    .badge-low  { background: rgba(108,99,255,0.15); color: var(--accent); }
+    .badge-week { background: rgba(79,195,247,0.15); color: #4fc3f7; }
+    .badge-month{ background: rgba(245,166,35,0.15); color: var(--warn); }
+    .badge-qtr  { background: rgba(255,92,92,0.15); color: var(--danger); }
+
+    /* ── COMPETITOR TABLE ── */
+    .comp-table { width: 100%; border-collapse: collapse; }
+    .comp-table th {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .comp-table td {
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+    .comp-table tr:last-child td { border-bottom: none; }
+    .comp-table tr:hover td { background: var(--surface2); }
+    .comp-table .mirata-col { font-weight: 600; color: var(--accent); }
+    .icon-yes { color: var(--grade-a); font-size: 16px; }
+    .icon-no  { color: var(--danger); font-size: 16px; }
+    .icon-partial { color: var(--warn); font-size: 16px; }
+
+    /* ── REVENUE TABLE ── */
+    .rev-table { width: 100%; border-collapse: collapse; }
+    .rev-table th {
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.6px;
+      padding: 8px 12px; text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .rev-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .rev-table tr:last-child td { border-bottom: none; border-top: 2px solid var(--border); font-weight: 700; }
+    .rev-table tr:hover:not(:last-child) td { background: var(--surface2); }
+    .conf-high { color: var(--grade-a); }
+    .conf-med  { color: var(--warn); }
+    .conf-low  { color: var(--muted); }
+
+    /* ── FINDING ITEM ── */
+    .finding {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .finding:last-child { border-bottom: none; }
+    .finding-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+    .dot-green { background: var(--grade-a); }
+    .dot-red   { background: var(--danger); }
+    .dot-yellow{ background: var(--warn); }
+    .finding p { font-size: 13px; color: var(--muted); }
+    .finding h5 { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+
+    /* ── SECTION TITLE ── */
+    .section-title {
+      font-size: 18px; font-weight: 700;
+      margin-bottom: 20px; margin-top: 32px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-title:first-child { margin-top: 0; }
+    .section-title::after {
+      content: '';
+      flex: 1; height: 1px;
+      background: var(--border);
+    }
+
+    /* ── SPIDER CHART ── */
+    .radar-wrap { display: flex; justify-content: center; padding: 8px 0; }
+
+    /* ── SUBSCORE GRID ── */
+    .subscore-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .subscore-item {
+      background: var(--surface2);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .subscore-item .ss-name { font-size: 12px; color: var(--muted); }
+    .subscore-item .ss-val  { font-size: 14px; font-weight: 700; }
+
+    /* ── TIMELINE STRIP ── */
+    .timeline { display: flex; gap: 0; margin-bottom: 24px; }
+    .tl-col { flex: 1; }
+    .tl-header {
+      padding: 10px 16px;
+      font-size: 12px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.6px;
+      border-radius: 8px 8px 0 0;
+    }
+    .tl-week  { background: rgba(79,195,247,0.15); color: #4fc3f7; }
+    .tl-month { background: rgba(245,166,35,0.15); color: var(--warn); }
+    .tl-qtr   { background: rgba(255,92,92,0.15); color: var(--danger); }
+    .tl-items { padding: 12px 16px; background: var(--surface2); border-radius: 0 0 8px 8px; }
+    .tl-item {
+      font-size: 12px; color: var(--muted);
+      padding: 6px 0; border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+    .tl-item:last-child { border-bottom: none; }
+    .tl-item::before { content: '→'; color: inherit; flex-shrink: 0; opacity: 0.5; }
+    .tl-col:not(:last-child) .tl-header,
+    .tl-col:not(:last-child) .tl-items { border-right: 1px solid var(--border); }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .container { padding: 20px; }
+      .header { padding: 20px; flex-wrap: wrap; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .col-span-2 { grid-column: span 1; }
+      .score-ring-wrap { flex-direction: column; }
+      .subscore-grid { grid-template-columns: 1fr; }
+      .timeline { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-logo">📊</div>
+  <div class="header-meta">
+    <h1>Mirata Software — Marketing Audit</h1>
+    <p>miratasoft.com &nbsp;·&nbsp; B2B SaaS / Enterprise Zero-Code / SAP Ecosystem &nbsp;·&nbsp; May 4, 2026</p>
+  </div>
+  <div class="header-badge">
+    <div class="grade">C</div>
+    <div class="grade-label">Overall Grade</div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-tab active" data-tab="overview">Overview</div>
+  <div class="nav-tab" data-tab="content">Content & Messaging</div>
+  <div class="nav-tab" data-tab="conversion">Conversion</div>
+  <div class="nav-tab" data-tab="seo">SEO</div>
+  <div class="nav-tab" data-tab="competitive">Competitive</div>
+  <div class="nav-tab" data-tab="brand">Brand & Growth</div>
+  <div class="nav-tab" data-tab="recommendations">Recommendations</div>
+  <div class="nav-tab" data-tab="revenue">Revenue Impact</div>
+</nav>
+
+<!-- ══════════════════════════════════ OVERVIEW ══════════════════════════════════ -->
+<div class="tab-panel active" id="tab-overview">
+<div class="container">
+
+  <div class="grid-2" style="margin-bottom:20px">
+    <!-- Score Ring + Bars -->
+    <div class="card col-span-2">
+      <div class="card-title">Composite Marketing Score</div>
+      <div class="score-ring-wrap">
+        <div class="score-ring-chart">
+          <canvas id="ringChart"></canvas>
+          <div class="score-ring-center">
+            <div class="score-ring-number">55</div>
+            <div class="score-ring-denom">/100</div>
+          </div>
+        </div>
+        <div style="flex:1">
+          <div class="cat-row">
+            <div class="cat-header">
+              <span class="cat-name">Content & Messaging</span>
+              <span class="cat-score score-c">61/100</span>
+            </div>
+            <div class="cat-bar"><div class="cat-fill fill-c" style="width:61%"></div></div>
+            <div class="cat-weight">Weight: 25% &nbsp;·&nbsp; Weighted: 15.3</div>
+          </div>
+          <div class="cat-row">
+            <div class="cat-header">
+              <span class="cat-name">Conversion Optimization</span>
+              <span class="cat-score score-d">52/100</span>
+            </div>
+            <div class="cat-bar"><div class="cat-fill fill-d" style="width:52%"></div></div>
+            <div class="cat-weight">Weight: 20% &nbsp;·&nbsp; Weighted: 10.4</div>
+          </div>
+          <div class="cat-row">
+            <div class="cat-header">
+              <span class="cat-name">SEO & Discoverability</span>
+              <span class="cat-score score-f">41/100</span>
+            </div>
+            <div class="cat-bar"><div class="cat-fill fill-f" style="width:41%"></div></div>
+            <div class="cat-weight">Weight: 20% &nbsp;·&nbsp; Weighted: 8.2</div>
+          </div>
+          <div class="cat-row">
+            <div class="cat-header">
+              <span class="cat-name">Competitive Positioning</span>
+              <span class="cat-score score-d">54/100</span>
+            </div>
+            <div class="cat-bar"><div class="cat-fill fill-d" style="width:54%"></div></div>
+            <div class="cat-weight">Weight: 15% &nbsp;·&nbsp; Weighted: 8.1</div>
+          </div>
+          <div class="cat-row">
+            <div class="cat-header">
+              <span class="cat-name">Brand & Trust</span>
+              <span class="cat-score score-b">71/100</span>
+            </div>
+            <div class="cat-bar"><div class="cat-fill fill-b" style="width:71%"></div></div>
+            <div class="cat-weight">Weight: 10% &nbsp;·&nbsp; Weighted: 7.1</div>
+          </div>
+          <div class="cat-row">
+            <div class="cat-header">
+              <span class="cat-name">Growth & Strategy</span>
+              <span class="cat-score score-c">64/100</span>
+            </div>
+            <div class="cat-bar"><div class="cat-fill fill-c" style="width:64%"></div></div>
+            <div class="cat-weight">Weight: 10% &nbsp;·&nbsp; Weighted: 6.4</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stat Boxes -->
+  <div class="grid-3" style="margin-bottom:20px">
+    <div class="stat-box">
+      <div class="label">Biggest Strength</div>
+      <div class="value score-b">71</div>
+      <div class="sub">Brand & Trust — Founder credibility + SAP cert</div>
+    </div>
+    <div class="stat-box">
+      <div class="label">Biggest Gap</div>
+      <div class="value score-f">41</div>
+      <div class="sub">SEO — Near-invisible in organic search</div>
+    </div>
+    <div class="stat-box">
+      <div class="label">Revenue Potential</div>
+      <div class="value score-a">$675K</div>
+      <div class="sub">Est. monthly pipeline uplift (6-mo horizon)</div>
+    </div>
+  </div>
+
+  <!-- Radar + Key Insights -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Radar Overview</div>
+      <div class="radar-wrap">
+        <canvas id="radarChart" width="280" height="280"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Key Insights</div>
+
+      <div class="finding">
+        <div class="finding-dot dot-green"></div>
+        <div>
+          <h5>Exceptional founder credibility</h5>
+          <p>Rich Padula's Syclo exit (1,000 customers, 39 countries) is a rare trust signal most early-stage SaaS cannot produce. It should lead every sales touchpoint, not sit on the About page.</p>
+        </div>
+      </div>
+      <div class="finding">
+        <div class="finding-dot dot-green"></div>
+        <div>
+          <h5>Hard moat: SAP BTP Certification</h5>
+          <p>No direct competitor (Fluix, GoFormz, Device Magic, Forms On Fire) holds SAP-certified interface status. This is a procurement-stage differentiator that is being severely underdeployed in marketing.</p>
+        </div>
+      </div>
+      <div class="finding">
+        <div class="finding-dot dot-red"></div>
+        <div>
+          <h5>Homepage headline fails the 5-second test</h5>
+          <p>"Digital Work Execution" is internal category jargon. A plant operations manager arriving from a Google ad cannot immediately confirm this solves their problem.</p>
+        </div>
+      </div>
+      <div class="finding">
+        <div class="finding-dot dot-red"></div>
+        <div>
+          <h5>SEO is the critical revenue leak</h5>
+          <p>No schema markup, generic title tags, thin internal linking, inconsistent content cadence. Mirata is nearly invisible in organic search in a keyword space where competition is sparse and buyer intent is high.</p>
+        </div>
+      </div>
+      <div class="finding">
+        <div class="finding-dot dot-yellow"></div>
+        <div>
+          <h5>Mid-funnel trust gap: no G2/Capterra presence</h5>
+          <p>Enterprise buyers run "compare alternatives" searches mid-funnel. Fluix and GoFormz have strong review platform presence. Mirata's absence reads as either very new or very small.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══════════════════════════════════ CONTENT ══════════════════════════════════ -->
+<div class="tab-panel" id="tab-content">
+<div class="container">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Content & Messaging Score</div>
+      <div style="text-align:center; padding: 16px 0;">
+        <div style="font-size:56px; font-weight:800;" class="score-c">61</div>
+        <div style="color:var(--muted); font-size:14px;">/100 &nbsp;·&nbsp; Grade C</div>
+      </div>
+      <div class="subscore-grid" style="margin-top:16px">
+        <div class="subscore-item"><span class="ss-name">Headline Clarity</span><span class="ss-val score-c">6/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Value Prop Strength</span><span class="ss-val score-c">7/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Copy Persuasion</span><span class="ss-val score-c">6/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Social Proof Quality</span><span class="ss-val score-c">7/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Content Depth</span><span class="ss-val score-c">6/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Brand Voice</span><span class="ss-val score-c">7/10</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Before / After Copy Examples</div>
+      <div class="win-item">
+        <div class="win-content" style="width:100%">
+          <div class="badge badge-high">H1 Headline</div>
+          <div class="copy-eg">
+            <div><span class="before">"Digital Work Execution"</span></div>
+            <div style="margin-top:6px"><span class="after">"Turn Paper Forms and Manual Workflows Into Digital Processes — Without Writing a Line of Code"</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="win-item">
+        <div class="win-content" style="width:100%">
+          <div class="badge badge-high">Primary CTA</div>
+          <div class="copy-eg">
+            <div><span class="before">"Get Started"</span></div>
+            <div style="margin-top:6px"><span class="after">"Book a 30-Min Demo"</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="win-item">
+        <div class="win-content" style="width:100%">
+          <div class="badge badge-med">Value Prop</div>
+          <div class="copy-eg">
+            <div><span class="before">"Eliminate Paper. Streamline Processes. Empower Your Business."</span></div>
+            <div style="margin-top:6px"><span class="after">"Your field teams deserve tools that work the way they work — online, offline, on any device, without waiting on IT."</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card col-span-2">
+      <div class="card-title">Strengths vs. Gaps</div>
+      <div class="grid-2">
+        <div>
+          <div style="color:var(--grade-a); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px;">✓ Strengths</div>
+          <div class="finding"><div class="finding-dot dot-green"></div><div><h5>Quantified proof points</h5><p>"400+ forms in 12 months" and "67% inspection time reduction" are specific, defensible claims rare at this tier.</p></div></div>
+          <div class="finding"><div class="finding-dot dot-green"></div><div><h5>Dual-buyer positioning</h5><p>"The Solution for Both IT and The Business" directly addresses the IT vs. operations tug-of-war that kills enterprise adoption.</p></div></div>
+          <div class="finding"><div class="finding-dot dot-green"></div><div><h5>Patented zero-code claim</h5><p>"100% Configurable. By you." is punchy and speaks the language of buyers who fear IT bottlenecks.</p></div></div>
+          <div class="finding"><div class="finding-dot dot-green"></div><div><h5>Strong evaluator testimonial</h5><p>"Deepest functionality combined with the simplest designer" — this does real persuasive work, not PR fluff.</p></div></div>
+        </div>
+        <div>
+          <div style="color:var(--danger); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px;">✗ Critical Gaps</div>
+          <div class="finding"><div class="finding-dot dot-red"></div><div><h5>H1 fails 5-second test</h5><p>"Digital Work Execution" is category jargon. A first-time visitor cannot immediately confirm this is built for them.</p></div></div>
+          <div class="finding"><div class="finding-dot dot-red"></div><div><h5>No cost-of-inaction framing</h5><p>Copy leads with features, not pain. Industrial buyers need to feel the wound before valuing the solution.</p></div></div>
+          <div class="finding"><div class="finding-dot dot-red"></div><div><h5>Vague social proof context</h5><p>"Aerospace company" and "utilities company" are too generic. Even "a 3,000-employee refinery operator" doubles identification.</p></div></div>
+          <div class="finding"><div class="finding-dot dot-red"></div><div><h5>No thought leadership</h5><p>No definitive guide ranking for "digitizing field inspections oil and gas" — where 60–70% of enterprise decisions are shaped.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════ CONVERSION ══════════════════════════════════ -->
+<div class="tab-panel" id="tab-conversion">
+<div class="container">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Conversion Optimization Score</div>
+      <div style="text-align:center; padding: 16px 0;">
+        <div style="font-size:56px; font-weight:800;" class="score-d">52</div>
+        <div style="color:var(--muted); font-size:14px;">/100 &nbsp;·&nbsp; Grade D</div>
+      </div>
+      <div class="subscore-grid" style="margin-top:16px">
+        <div class="subscore-item"><span class="ss-name">CTA Effectiveness</span><span class="ss-val score-c">6/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Lead Capture Quality</span><span class="ss-val score-d">5/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Visual Hierarchy</span><span class="ss-val score-c">6/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Trust Near Form</span><span class="ss-val score-d">5/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Mobile Experience</span><span class="ss-val score-d">5/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Pricing Clarity</span><span class="ss-val score-f">2/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Demo/Trial Strength</span><span class="ss-val score-c">6/10</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Conversion Funnel Issues</div>
+      <div class="finding"><div class="finding-dot dot-red"></div><div><h5>CTA label/destination mismatch</h5><p>"Get Started" implies a trial or pricing page — neither exists. The mismatch causes confusion at the critical decision moment.</p></div></div>
+      <div class="finding"><div class="finding-dot dot-red"></div><div><h5>Zero pricing context</h5><p>Complete absence of investment framing creates a trust deficit with IT Directors who need internal justification before requesting a demo.</p></div></div>
+      <div class="finding"><div class="finding-dot dot-red"></div><div><h5>No urgency signals</h5><p>No limited offers, no implementation timeline framing, no "book before quarter-end" — high-intent buyers can defer indefinitely.</p></div></div>
+      <div class="finding"><div class="finding-dot dot-red"></div><div><h5>Trust signals separated from form</h5><p>Testimonials and certifications appear in hero and mid-page, not adjacent to the demo request form where hesitation peaks.</p></div></div>
+      <div class="finding"><div class="finding-dot dot-yellow"></div><div><h5>No live chat or instant qualification</h5><p>Buyers who aren't ready for a formal demo but have specific questions exit silently with no capture mechanism.</p></div></div>
+    </div>
+
+    <div class="card col-span-2">
+      <div class="card-title">Estimated Conversion Lift from Fixes</div>
+      <div class="grid-3">
+        <div class="stat-box">
+          <div class="label">Quick Wins (Week 1)</div>
+          <div class="value score-a">+20–35%</div>
+          <div class="sub">More demo requests from CTA fix + trust cluster near form</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Strategic (Month 1)</div>
+          <div class="value score-c">+15–25%</div>
+          <div class="sub">Additional lift from pricing-framing page + exit-intent capture</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Combined</div>
+          <div class="value score-b">+35–55%</div>
+          <div class="sub">Total demo request improvement from same traffic, better lead quality</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════ SEO ══════════════════════════════════ -->
+<div class="tab-panel" id="tab-seo">
+<div class="container">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">SEO & Discoverability Score</div>
+      <div style="text-align:center; padding: 16px 0;">
+        <div style="font-size:56px; font-weight:800;" class="score-f">41</div>
+        <div style="color:var(--muted); font-size:14px;">/100 &nbsp;·&nbsp; Grade F — Lowest Score</div>
+      </div>
+      <div class="subscore-grid" style="margin-top:16px">
+        <div class="subscore-item"><span class="ss-name">On-Page SEO</span><span class="ss-val score-d">5/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Technical Health</span><span class="ss-val score-f">4/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Content Cadence</span><span class="ss-val score-d">5/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Keyword Targeting</span><span class="ss-val score-f">4/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Internal Linking</span><span class="ss-val score-f">4/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Schema/Structured Data</span><span class="ss-val score-f">2/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Local SEO</span><span class="ss-val score-f">3/10</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Keyword Opportunities</div>
+      <table class="rev-table">
+        <thead>
+          <tr><th>Keyword</th><th>Intent</th><th>Difficulty</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>"SAP mobile forms no code"</td>
+            <td>Commercial</td>
+            <td><span class="conf-high">Low (KD 15–25)</span></td>
+          </tr>
+          <tr>
+            <td>"digital inspection forms oil and gas SAP"</td>
+            <td>Commercial</td>
+            <td><span class="conf-high">Low-Med (KD 20–30)</span></td>
+          </tr>
+          <tr>
+            <td>"zero code SAP integration platform"</td>
+            <td>Commercial</td>
+            <td><span class="conf-med">Medium (KD 30–40)</span></td>
+          </tr>
+          <tr>
+            <td>"paperless maintenance work orders SAP"</td>
+            <td>Transactional</td>
+            <td><span class="conf-high">Low (KD 15–22)</span></td>
+          </tr>
+          <tr>
+            <td>"SAP PM digital forms utilities"</td>
+            <td>Commercial</td>
+            <td><span class="conf-high">Very Low (KD 10–18)</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card col-span-2">
+      <div class="card-title">Content Gaps — Topics Not Currently Covered</div>
+      <div class="grid-2">
+        <div class="finding"><div class="finding-dot dot-red"></div><div><h5>SAP Clean Core compliance for field operations</h5><p>An existing post touches Clean Core but lacks depth. Expand into 1,500+ word pillar with FAQ schema targeting "SAP Clean Core field forms."</p></div></div>
+        <div class="finding"><div class="finding-dot dot-red"></div><div><h5>Contractor management digital forms SAP</h5><p>The June 2024 post exists but is not optimized for procurement-manager search queries. Target: "third party contractor SAP forms."</p></div></div>
+        <div class="finding"><div class="finding-dot dot-red"></div><div><h5>SAP digital transformation manufacturing checklist</h5><p>Manufacturing is one of four industry pages but has zero supporting blog content. High-volume vertical with significant missed opportunity.</p></div></div>
+        <div class="finding"><div class="finding-dot dot-red"></div><div><h5>Life Sciences electronic batch records SAP</h5><p>Life Sciences buyers search for FDA 21 CFR Part 11 and GxP compliance content. Zero content targeting this exists on the site.</p></div></div>
+        <div class="finding"><div class="finding-dot dot-yellow"></div><div><h5>California water utility digital inspection</h5><p>The California DWR case study is almost certainly underoptimized. Proper SEO treatment could rank for multiple public sector and utilities queries.</p></div></div>
+      </div>
+    </div>
+
+    <div class="card col-span-2">
+      <div class="card-title">Organic Traffic Opportunity</div>
+      <div class="grid-3">
+        <div class="stat-box">
+          <div class="label">Est. Current Organic Visits/Mo</div>
+          <div class="value score-f">200–600</div>
+          <div class="sub">Based on site age, content volume, domain signals</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Projected Visits After SEO (6–9 mo)</div>
+          <div class="value score-c">1,500–4,000</div>
+          <div class="sub">Ranking positions 1–3 for 8–12 long-tail terms</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Incremental Pipeline Potential</div>
+          <div class="value score-a">$150K–$4M</div>
+          <div class="sub">Annual, at 1% demo conversion, 20% close, $75K–$500K ACV</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════ COMPETITIVE ══════════════════════════════════ -->
+<div class="tab-panel" id="tab-competitive">
+<div class="container">
+  <div class="grid-2" style="margin-bottom:20px">
+    <div class="card">
+      <div class="card-title">Competitive Positioning Score</div>
+      <div style="text-align:center; padding: 16px 0;">
+        <div style="font-size:56px; font-weight:800;" class="score-d">54</div>
+        <div style="color:var(--muted); font-size:14px;">/100 &nbsp;·&nbsp; Grade D</div>
+      </div>
+      <div class="subscore-grid" style="margin-top:16px">
+        <div class="subscore-item"><span class="ss-name">Positioning Clarity</span><span class="ss-val score-c">7/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Differentiation Strength</span><span class="ss-val score-b">8/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Competitor Awareness</span><span class="ss-val score-f">2/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Category Definition</span><span class="ss-val score-c">6/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Moat Communication</span><span class="ss-val score-c">7/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Review/Reputation</span><span class="ss-val score-f">4/10</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Competitive Advantages & Vulnerabilities</div>
+      <div class="finding"><div class="finding-dot dot-green"></div><div><h5>SAP BTP Certification — Hard moat</h5><p>No direct competitor holds SAP-certified interface status. This is a decisive differentiator in enterprise procurement where SAP is the system of record.</p></div></div>
+      <div class="finding"><div class="finding-dot dot-green"></div><div><h5>Patented zero-code architecture</h5><p>IP defensibility that pure-play form tools cannot credibly claim. The patent signals an unreplicable approach.</p></div></div>
+      <div class="finding"><div class="finding-dot dot-red"></div><div><h5>Zero review/social proof infrastructure</h5><p>Fluix has 100+ G2 reviews. GoFormz strong on Capterra. Mirata's absence means losing every "compare alternatives" mid-funnel search.</p></div></div>
+      <div class="finding"><div class="finding-dot dot-red"></div><div><h5>No comparison content</h5><p>Mirata cedes "Mirata vs X" search intent to competitors and review sites that will frame the comparison unfavorably.</p></div></div>
+    </div>
+  </div>
+
+  <div class="card" style="overflow-x:auto">
+    <div class="card-title">Competitor Comparison Matrix</div>
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>Factor</th>
+          <th class="mirata-col">Mirata</th>
+          <th>Fluix</th>
+          <th>GoFormz</th>
+          <th>Device Magic</th>
+          <th>Forms On Fire</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>SAP Integration</td>
+          <td class="mirata-col"><span class="icon-yes">✓</span> BTP Certified</td>
+          <td><span class="icon-partial">△</span> Via API only</td>
+          <td><span class="icon-no">✗</span> No</td>
+          <td><span class="icon-no">✗</span> No</td>
+          <td><span class="icon-partial">△</span> Limited</td>
+        </tr>
+        <tr>
+          <td>Zero-code (patented)</td>
+          <td class="mirata-col"><span class="icon-yes">✓</span> Patented</td>
+          <td><span class="icon-partial">△</span> Low-code</td>
+          <td><span class="icon-partial">△</span> Forms only</td>
+          <td><span class="icon-partial">△</span> Forms only</td>
+          <td><span class="icon-partial">△</span> Low-code</td>
+        </tr>
+        <tr>
+          <td>Industrial Focus</td>
+          <td class="mirata-col"><span class="icon-yes">✓</span> Core vertical</td>
+          <td><span class="icon-yes">✓</span> Aviation/Field</td>
+          <td><span class="icon-partial">△</span> Horizontal</td>
+          <td><span class="icon-partial">△</span> Horizontal</td>
+          <td><span class="icon-yes">✓</span> Field ops</td>
+        </tr>
+        <tr>
+          <td>Pricing Transparency</td>
+          <td class="mirata-col"><span class="icon-no">✗</span> Demo only</td>
+          <td><span class="icon-yes">✓</span> Published tiers</td>
+          <td><span class="icon-yes">✓</span> Published tiers</td>
+          <td><span class="icon-yes">✓</span> Published tiers</td>
+          <td><span class="icon-yes">✓</span> Published tiers</td>
+        </tr>
+        <tr>
+          <td>G2/Capterra Reviews</td>
+          <td class="mirata-col"><span class="icon-no">✗</span> Absent</td>
+          <td><span class="icon-yes">✓</span> Strong</td>
+          <td><span class="icon-yes">✓</span> Strong</td>
+          <td><span class="icon-partial">△</span> Moderate</td>
+          <td><span class="icon-partial">△</span> Moderate</td>
+        </tr>
+        <tr>
+          <td>SAP Store Listing</td>
+          <td class="mirata-col"><span class="icon-yes">✓</span> Yes</td>
+          <td><span class="icon-no">✗</span> No</td>
+          <td><span class="icon-no">✗</span> No</td>
+          <td><span class="icon-no">✗</span> No</td>
+          <td><span class="icon-no">✗</span> No</td>
+        </tr>
+        <tr>
+          <td>Offline Capability</td>
+          <td class="mirata-col"><span class="icon-yes">✓</span> Yes</td>
+          <td><span class="icon-yes">✓</span> Yes</td>
+          <td><span class="icon-partial">△</span> Limited</td>
+          <td><span class="icon-yes">✓</span> Yes</td>
+          <td><span class="icon-yes">✓</span> Yes</td>
+        </tr>
+        <tr>
+          <td>Analyst Coverage</td>
+          <td class="mirata-col"><span class="icon-no">✗</span> None visible</td>
+          <td><span class="icon-partial">△</span> Limited</td>
+          <td><span class="icon-partial">△</span> Limited</td>
+          <td><span class="icon-no">✗</span> None</td>
+          <td><span class="icon-no">✗</span> None</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px; font-size:12px; color:var(--muted)">
+      <span class="icon-yes">✓</span> Strong &nbsp;&nbsp;
+      <span class="icon-partial">△</span> Partial/Limited &nbsp;&nbsp;
+      <span class="icon-no">✗</span> Absent
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════ BRAND ══════════════════════════════════ -->
+<div class="tab-panel" id="tab-brand">
+<div class="container">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Brand & Trust Score</div>
+      <div style="text-align:center; padding: 16px 0;">
+        <div style="font-size:56px; font-weight:800;" class="score-b">71</div>
+        <div style="color:var(--muted); font-size:14px;">/100 &nbsp;·&nbsp; Grade B — Highest Score</div>
+      </div>
+      <div class="subscore-grid" style="margin-top:16px">
+        <div class="subscore-item"><span class="ss-name">Brand Consistency</span><span class="ss-val score-c">7/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Trust Signal Depth</span><span class="ss-val score-b">8/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Founder Credibility</span><span class="ss-val score-a">9/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Social Proof Quality</span><span class="ss-val score-b">8/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Third-Party Validation</span><span class="ss-val score-b">8/10</span></div>
+        <div class="subscore-item"><span class="ss-name">About Page Effectiveness</span><span class="ss-val score-c">7/10</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Growth & Strategy Score</div>
+      <div style="text-align:center; padding: 16px 0;">
+        <div style="font-size:56px; font-weight:800;" class="score-c">64</div>
+        <div style="color:var(--muted); font-size:14px;">/100 &nbsp;·&nbsp; Grade C</div>
+      </div>
+      <div class="subscore-grid" style="margin-top:16px">
+        <div class="subscore-item"><span class="ss-name">Business Model Clarity</span><span class="ss-val score-b">8/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Pricing Strategy</span><span class="ss-val score-d">5/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Growth Loops</span><span class="ss-val score-d">5/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Retention Signals</span><span class="ss-val score-f">4/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Expansion Opportunities</span><span class="ss-val score-c">7/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Market Timing</span><span class="ss-val score-b">8/10</span></div>
+        <div class="subscore-item"><span class="ss-name">Partnership/Ecosystem</span><span class="ss-val score-c">7/10</span></div>
+      </div>
+    </div>
+
+    <div class="card col-span-2">
+      <div class="card-title">Brand Strengths & Growth Gaps</div>
+      <div class="grid-2">
+        <div>
+          <div style="color:var(--grade-a); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px;">✓ Brand Strengths</div>
+          <div class="finding"><div class="finding-dot dot-green"></div><div><h5>Exceptional founder credibility (9/10)</h5><p>Syclo exit (1,000 customers, 39 countries) directly addresses the "will this company survive?" enterprise fear. Should lead every sales touchpoint.</p></div></div>
+          <div class="finding"><div class="finding-dot dot-green"></div><div><h5>Southern California Edison co-webinar</h5><p>A named Fortune 500 utility willing to go on record is reference quality most early-stage SaaS cannot produce.</p></div></div>
+          <div class="finding"><div class="finding-dot dot-green"></div><div><h5>Strong market timing (8/10)</h5><p>ESG mandates, workforce digitization, and industrial IoT requirements are all pushing industrial enterprises to eliminate paper workflows in the 2024–2027 window.</p></div></div>
+        </div>
+        <div>
+          <div style="color:var(--danger); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px;">✗ Growth Gaps</div>
+          <div class="finding"><div class="finding-dot dot-red"></div><div><h5>No growth loops (5/10)</h5><p>No referral program, no community, no user conference signal. Company appears to be in sequential deal-by-deal selling mode, which doesn't scale.</p></div></div>
+          <div class="finding"><div class="finding-dot dot-red"></div><div><h5>Zero retention signals (4/10)</h5><p>No customer success resources, onboarding programs, or product roadmap transparency visible. Enterprise buyers ask "what happens after we sign?" — the site doesn't answer.</p></div></div>
+          <div class="finding"><div class="finding-dot dot-red"></div><div><h5>No team page beyond founder</h5><p>Enterprise buyers vet the people behind the product before signing multi-year contracts. "Invisible company" feeling erodes confidence.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════ RECOMMENDATIONS ══════════════════════════════════ -->
+<div class="tab-panel" id="tab-recommendations">
+<div class="container">
+
+  <div class="timeline">
+    <div class="tl-col">
+      <div class="tl-header tl-week">This Week — Quick Wins</div>
+      <div class="tl-items">
+        <div class="tl-item">Rewrite homepage H1 to pass 5-second test</div>
+        <div class="tl-item">Replace all "Get Started" CTAs with "Book a 30-Min Demo"</div>
+        <div class="tl-item">Add trust cluster adjacent to demo form</div>
+        <div class="tl-item">Add Organization schema markup to homepage</div>
+        <div class="tl-item">Rewrite title tags for 5 highest-traffic pages</div>
+        <div class="tl-item">Add canonical links between case studies and industry pages</div>
+        <div class="tl-item">Add team/leadership section with Padula's Syclo exit</div>
+        <div class="tl-item">Move 67% stat above the fold on homepage</div>
+      </div>
+    </div>
+    <div class="tl-col">
+      <div class="tl-header tl-month">This Month — Strategic</div>
+      <div class="tl-items">
+        <div class="tl-item">Build vertical-specific landing pages (Oil & Gas first)</div>
+        <div class="tl-item">Create "Cost of Paper" ROI estimator tool</div>
+        <div class="tl-item">Build dedicated "Mirata for SAP" landing page</div>
+        <div class="tl-item">Claim G2/Capterra and seed 15–25 reviews</div>
+        <div class="tl-item">Publish 3 "Mirata vs. [Competitor]" comparison pages</div>
+        <div class="tl-item">Add pricing-framing page ("Investment & Implementation")</div>
+        <div class="tl-item">Implement scroll-depth triggered lead capture</div>
+      </div>
+    </div>
+    <div class="tl-col">
+      <div class="tl-header tl-qtr">This Quarter — Long-Term</div>
+      <div class="tl-items">
+        <div class="tl-item">Activate SAP PartnerEdge co-sell motion</div>
+        <div class="tl-item">Build topic cluster architecture per industry vertical</div>
+        <div class="tl-item">Launch content calendar at 2 posts/month</div>
+        <div class="tl-item">Publish "State of Digital Work Execution" inaugural report</div>
+        <div class="tl-item">Build vertical content engine (regulatory/compliance queries)</div>
+        <div class="tl-item">Create SAP co-sell brief PDF for SAP account executives</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Quick Win Detail</div>
+  <ul class="win-list">
+    <li class="win-item">
+      <div class="win-num">1</div>
+      <div class="win-content">
+        <div class="badge badge-week">This Week</div>
+        <div class="badge badge-high" style="margin-left:6px">High Impact</div>
+        <h4>Rewrite the homepage H1</h4>
+        <p>The current tagline is internal category vocabulary. The fix names the transformation, the mechanism, and the key differentiator in one scannable line.</p>
+        <div class="copy-eg">
+          <span class="before">"Digital Work Execution"</span>
+          <span class="arrow">→</span>
+          <span class="after">"Turn Paper Forms and Manual Workflows Into Digital Processes — Without Writing a Line of Code"</span>
+        </div>
+      </div>
+    </li>
+    <li class="win-item">
+      <div class="win-num">2</div>
+      <div class="win-content">
+        <div class="badge badge-week">This Week</div>
+        <div class="badge badge-high" style="margin-left:6px">High Impact</div>
+        <h4>Replace all "Get Started" CTAs</h4>
+        <p>Enterprise buyers expect "Get Started" to lead to a trial or pricing page — neither exists. Specificity sets expectations and signals a low-commitment time investment.</p>
+        <div class="copy-eg">
+          <span class="before">"Get Started"</span>
+          <span class="arrow">→</span>
+          <span class="after">"Book a 30-Min Demo" or "See It In Action"</span>
+        </div>
+      </div>
+    </li>
+    <li class="win-item">
+      <div class="win-num">3</div>
+      <div class="win-content">
+        <div class="badge badge-week">This Week</div>
+        <div class="badge badge-high" style="margin-left:6px">High Impact</div>
+        <h4>Add trust cluster adjacent to demo request form</h4>
+        <p>Include: SAP BTP certification badge + aerospace testimonial quote + "67% inspection time reduction" stat. Place within visible range of the form field — this is where hesitation peaks and trust signals matter most.</p>
+      </div>
+    </li>
+    <li class="win-item">
+      <div class="win-num">4</div>
+      <div class="win-content">
+        <div class="badge badge-week">This Week</div>
+        <div class="badge badge-med" style="margin-left:6px">Medium Impact</div>
+        <h4>Add Organization schema markup to homepage</h4>
+        <p>Include: name, URL, logo, sameAs (LinkedIn, Twitter, Facebook, SAP Store), foundingDate, address. Under 30 minutes to implement. Directly influences Google Knowledge Panel display for branded searches.</p>
+      </div>
+    </li>
+    <li class="win-item">
+      <div class="win-num">5</div>
+      <div class="win-content">
+        <div class="badge badge-week">This Week</div>
+        <div class="badge badge-med" style="margin-left:6px">Medium Impact</div>
+        <h4>Rewrite title tags for 5 highest-traffic pages</h4>
+        <p>Each title: under 60 characters, lead with primary keyword, end with brand name.</p>
+        <div class="copy-eg">
+          Homepage: <span class="after">"Zero-Code SAP Forms & Workflows | Mirata Software"</span><br/>
+          Oil & Gas page: <span class="after">"Digital Inspection Forms for Oil & Gas — SAP Integrated | Mirata"</span>
+        </div>
+      </div>
+    </li>
+    <li class="win-item">
+      <div class="win-num">6</div>
+      <div class="win-content">
+        <div class="badge badge-month">This Month</div>
+        <div class="badge badge-high" style="margin-left:6px">High Impact</div>
+        <h4>Build a dedicated "Mirata for SAP" landing page</h4>
+        <p>Target keyword clusters: "SAP BTP forms," "SAP digital work orders," "SAP mobile inspections." Lead with the BTP certification badge. The SAP BTP cert is the #1 hard moat — it currently has no dedicated page to rank for SAP-specific searches.</p>
+      </div>
+    </li>
+    <li class="win-item">
+      <div class="win-num">7</div>
+      <div class="win-content">
+        <div class="badge badge-month">This Month</div>
+        <div class="badge badge-high" style="margin-left:6px">High Impact</div>
+        <h4>Claim G2 and Capterra profiles, seed 15–25 reviews</h4>
+        <p>Contact 5–10 existing customers personally for reviews. Start with the aerospace contact, SCE, and California DWR client — they already have quantified outcomes to reference. Getting to 15+ verified reviews within 60 days eliminates the single most common mid-funnel disqualifier.</p>
+      </div>
+    </li>
+    <li class="win-item">
+      <div class="win-num">8</div>
+      <div class="win-content">
+        <div class="badge badge-qtr">This Quarter</div>
+        <div class="badge badge-high" style="margin-left:6px">Highest Ceiling</div>
+        <h4>Activate SAP PartnerEdge co-sell motion</h4>
+        <p>A single co-sell deal sourced by an SAP AE can be 3–5× larger than an inbound deal because the SAP relationship pre-answers the integration risk question. Even 2–3 co-sell deals per quarter could double pipeline without adding headcount. Estimated ARR impact: $500K–$2M.</p>
+      </div>
+    </li>
+  </ul>
+</div>
+</div>
+
+<!-- ══════════════════════════════════ REVENUE ══════════════════════════════════ -->
+<div class="tab-panel" id="tab-revenue">
+<div class="container">
+  <div class="grid-3" style="margin-bottom:20px">
+    <div class="stat-box">
+      <div class="label">Conservative Est. Monthly Lift</div>
+      <div class="value score-c">$213K</div>
+      <div class="sub">All quick wins implemented</div>
+    </div>
+    <div class="stat-box">
+      <div class="label">Moderate Est. Monthly Lift</div>
+      <div class="value score-b">$400K</div>
+      <div class="sub">Quick wins + strategic month-1 initiatives</div>
+    </div>
+    <div class="stat-box">
+      <div class="label">Aggressive Est. Monthly Lift</div>
+      <div class="value score-a">$675K</div>
+      <div class="sub">All initiatives over 6-month horizon</div>
+    </div>
+  </div>
+
+  <div class="card" style="overflow-x:auto; margin-bottom:20px">
+    <div class="card-title">Revenue Impact by Recommendation</div>
+    <table class="rev-table">
+      <thead>
+        <tr><th>Recommendation</th><th>Est. Monthly Pipeline Impact</th><th>Confidence</th><th>Timeline</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Homepage H1 + pain-first copy rewrite</td>
+          <td>$15K–$40K</td>
+          <td><span class="conf-high">High</span></td>
+          <td>1 week</td>
+        </tr>
+        <tr>
+          <td>CTA label fix ("Book a 30-Min Demo")</td>
+          <td>$8K–$20K</td>
+          <td><span class="conf-high">High</span></td>
+          <td>1 week</td>
+        </tr>
+        <tr>
+          <td>Trust cluster near demo form</td>
+          <td>$10K–$25K</td>
+          <td><span class="conf-high">High</span></td>
+          <td>1 week</td>
+        </tr>
+        <tr>
+          <td>Organization schema + title tag rewrites</td>
+          <td>$5K–$15K</td>
+          <td><span class="conf-med">Medium</span></td>
+          <td>1 week</td>
+        </tr>
+        <tr>
+          <td>G2/Capterra profile + review seeding</td>
+          <td>$20K–$60K</td>
+          <td><span class="conf-high">High</span></td>
+          <td>30–60 days</td>
+        </tr>
+        <tr>
+          <td>Vertical landing pages (4 industries)</td>
+          <td>$30K–$80K</td>
+          <td><span class="conf-high">High</span></td>
+          <td>2–4 weeks</td>
+        </tr>
+        <tr>
+          <td>"Cost of Paper" ROI estimator</td>
+          <td>$15K–$45K</td>
+          <td><span class="conf-med">Medium</span></td>
+          <td>2–3 weeks</td>
+        </tr>
+        <tr>
+          <td>"Mirata for SAP" dedicated landing page</td>
+          <td>$20K–$50K</td>
+          <td><span class="conf-high">High</span></td>
+          <td>2–3 weeks</td>
+        </tr>
+        <tr>
+          <td>Competitor comparison pages (3 pages)</td>
+          <td>$15K–$40K</td>
+          <td><span class="conf-med">Medium</span></td>
+          <td>3–4 weeks</td>
+        </tr>
+        <tr>
+          <td>Pricing-framing page</td>
+          <td>$10K–$30K</td>
+          <td><span class="conf-med">Medium</span></td>
+          <td>2–3 weeks</td>
+        </tr>
+        <tr>
+          <td>SEO topic cluster build-out</td>
+          <td>$25K–$100K</td>
+          <td><span class="conf-med">Medium</span></td>
+          <td>3–6 months</td>
+        </tr>
+        <tr>
+          <td>SAP co-sell motion activation</td>
+          <td>$40K–$170K</td>
+          <td><span class="conf-med">Medium</span></td>
+          <td>3 months</td>
+        </tr>
+        <tr>
+          <td><strong>Total Potential</strong></td>
+          <td><strong>$213K–$675K/mo</strong></td>
+          <td></td>
+          <td><strong>6-mo horizon</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px; font-size:12px; color:var(--muted)">
+      *Revenue estimates represent incremental pipeline value from improved conversion rates and new traffic. Assumes conservative enterprise ACV of $75K–$150K. Not guaranteed closed revenue.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Revenue Impact by Category</div>
+    <canvas id="revenueChart" height="120"></canvas>
+  </div>
+</div>
+</div>
+
+<script>
+// ── TAB SWITCHING ──
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ── DONUT RING ──
+const ringCtx = document.getElementById('ringChart').getContext('2d');
+new Chart(ringCtx, {
+  type: 'doughnut',
+  data: {
+    datasets: [{
+      data: [55, 45],
+      backgroundColor: ['#f5a623', '#1a1d27'],
+      borderWidth: 0,
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    cutout: '75%',
+    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+    animation: { animateRotate: true, duration: 1200 }
+  }
+});
+
+// ── RADAR ──
+const radarCtx = document.getElementById('radarChart').getContext('2d');
+new Chart(radarCtx, {
+  type: 'radar',
+  data: {
+    labels: ['Content\n& Messaging', 'Conversion\nOptimization', 'SEO &\nDiscoverability', 'Competitive\nPositioning', 'Brand\n& Trust', 'Growth\n& Strategy'],
+    datasets: [{
+      label: 'Mirata Score',
+      data: [61, 52, 41, 54, 71, 64],
+      backgroundColor: 'rgba(108,99,255,0.2)',
+      borderColor: '#6c63ff',
+      pointBackgroundColor: '#6c63ff',
+      pointBorderColor: '#fff',
+      pointHoverBackgroundColor: '#fff',
+      pointHoverBorderColor: '#6c63ff',
+      borderWidth: 2,
+      pointRadius: 4,
+    }, {
+      label: 'Target (80)',
+      data: [80, 80, 80, 80, 80, 80],
+      backgroundColor: 'rgba(0,212,170,0.05)',
+      borderColor: 'rgba(0,212,170,0.3)',
+      borderWidth: 1,
+      borderDash: [4,4],
+      pointRadius: 0,
+    }]
+  },
+  options: {
+    scales: {
+      r: {
+        min: 0, max: 100,
+        ticks: { stepSize: 25, color: '#8b90b8', font: { size: 10 }, backdropColor: 'transparent' },
+        grid: { color: '#2e3354' },
+        angleLines: { color: '#2e3354' },
+        pointLabels: { color: '#8b90b8', font: { size: 11 } }
+      }
+    },
+    plugins: {
+      legend: {
+        labels: { color: '#8b90b8', font: { size: 11 }, boxWidth: 12 }
+      }
+    }
+  }
+});
+
+// ── REVENUE BAR ──
+const revCtx = document.getElementById('revenueChart').getContext('2d');
+new Chart(revCtx, {
+  type: 'bar',
+  data: {
+    labels: ['Homepage Copy', 'CTA Fix', 'Trust Near Form', 'Schema/SEO', 'G2/Capterra', 'Vertical Pages', 'ROI Estimator', 'SAP Page', 'Comparison Pages', 'Pricing Page', 'SEO Cluster', 'SAP Co-Sell'],
+    datasets: [
+      {
+        label: 'Conservative ($K/mo)',
+        data: [15, 8, 10, 5, 20, 30, 15, 20, 15, 10, 25, 40],
+        backgroundColor: 'rgba(108,99,255,0.7)',
+        borderRadius: 4,
+      },
+      {
+        label: 'Aggressive ($K/mo)',
+        data: [40, 20, 25, 15, 60, 80, 45, 50, 40, 30, 100, 170],
+        backgroundColor: 'rgba(0,212,170,0.5)',
+        borderRadius: 4,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { labels: { color: '#8b90b8', font: { size: 11 } } },
+      tooltip: { callbacks: { label: ctx => ` $${ctx.raw}K/mo` } }
+    },
+    scales: {
+      x: { ticks: { color: '#8b90b8', font: { size: 10 } }, grid: { color: '#2e3354' } },
+      y: { ticks: { color: '#8b90b8', font: { size: 10 }, callback: v => `$${v}K` }, grid: { color: '#2e3354' } }
+    }
+  }
+});
+</script>
+</body>
+</html>
