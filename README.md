@@ -1,2 +1,0 @@
-# mirata
-Mirata Marketing Audit
